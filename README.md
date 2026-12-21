@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://main.dk27yiqjy46kx.amplifyapp.com/?demo=1">Explore the public sample archive</a>
+  <a href="https://what-i-made.kai-takeuchi21.workers.dev/?demo=1">Explore the public sample archive</a>
   ·
   <a href="docs/product/PRD.md">Product requirements</a>
   ·
@@ -174,6 +174,7 @@ Service-specific tests are available through `npm test` in `services/capture-ass
 | `services/capture-assistance/` | Voice-note structuring service |
 | `services/recipe-ideas/` | Recipe search, import, generation, and image service |
 | `infrastructure/invitation-access/` | Cognito, API Gateway, Lambda, rate limits, and deployment packaging |
+| `infrastructure/cloudflare/` | Cloudflare Workers static hosting, headers and release checks |
 | `spikes/iphone-feasibility/` | Device-capability and transcription validation |
 
 ## Product boundaries
@@ -182,4 +183,6 @@ What I Made is a personal archive, not a social network, recommendation engine, 
 
 ## Status
 
-The current PWA is deployed on AWS Amplify and has been validated on the owner's iPhone. The public sample is available without authentication; private archive access requires an invited email address. See the [test report](prototypes/capture-flow/TEST_REPORT.md) and [rollout checklist](docs/product/invitation-only-access/ROLLOUT_CHECKLIST.md) for current proof and remaining device-level checks.
+[Open What I Made on Cloudflare](https://what-i-made.kai-takeuchi21.workers.dev/). Anyone can explore the fictional sample. Private archives require an invited email address.
+
+**Already using the [original app](https://main.dk27yiqjy46kx.amplifyapp.com/)?** Keep it installed. Your archive stays on the device and belongs to that installation. Before adding anything at the new address, export your backup and [follow the transfer steps](infrastructure/cloudflare/README.md#moving-an-iphone-archive). The two copies do not sync.

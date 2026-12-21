@@ -1,8 +1,23 @@
 # What I Made Test Report
 
-> **Updated:** October 19, 2026
-> **Target:** `prototypes/capture-flow/index.html` served locally over HTTP  
+> **Updated:** December 21, 2026
+> **Target:** Local builds, Cloudflare Workers Static Assets and the original Amplify installation
 > **Scope:** Invitation accounts and private archives, capture, multi-dish occasions, expandable photo galleries, voice suggestions, canonical local archive, searchable Journal, calendar-year photo recap, Year dashboard, Natural Earth culinary activity map, Ideas, backup/restore, navigation, and responsive behavior
+
+## Cloudflare hosting and archive transfer — December 21, 2026
+
+[Design and acceptance criteria](../../docs/technical/cloudflare/design.md) · [Runbook and repeatable browser tests](../../infrastructure/cloudflare/README.md)
+
+| Criterion | Result | Evidence |
+| --- | --- | --- |
+| AC-1, INV-1. Hosted app and sample | Pass | All 103 public files matched the tested Cloudflare package byte for byte, with anti-framing headers. Signed-out startup skipped the demo assets. Sample browsing and offline reload required no IndexedDB opens during the demo. Verified the map, Journal, Ideas, admin sign-in and privacy routes. |
+| AC-2, INV-2. Both sign-in addresses | Partial | Both live sites reached the Cognito email form. Root and admin callbacks and logout destinations passed. Protected routes allowed both origins on preflight and rejected unsigned calls with 401. An unrelated origin received no permission. Real email-code completion, authenticated sign-out and role checks on the new installation remain device checks. |
+| AC-3. Separate local archives | Browser pass, device pending | At 375px, a synthetic two-cook archive with two photos and a linked Idea and image restored across localhost and 127.0.0.1. Every record matched, Made survived, and the original stayed intact. The preview and malformed file wrote nothing. Restore into a populated archive was blocked. A second account opened empty. Apple Files and installed iPhone verification remain pending. |
+| AC-4. Replacement services | Deferred | The hosted release uses the existing AWS services. |
+
+Cloudflare release `3b1c0e4b-d56f-4816-9549-4aba7823ee06`. All 286 Node tests passed across the client, infrastructure, services and device spike. The SAM template passed lint. The activity tests now use fixed clocks so fixtures remain inside their intended delivery window.
+
+**Follow-up to AC-3 (v61, local Chrome).** The transfer shortcut returned keyboard focus after Back. It disappeared as soon as typing, photo selection or microphone setup started. A queued activation could not leave the draft while fake voice was listening or after the transcript arrived. Successful restore also removed the shortcut. All 286 tests and the three browser checks passed. The live file comparison above applies to the v60 release.
 
 ## Multiple-photo capture and editing — October 19, 2026
 

@@ -10,6 +10,7 @@
     <meta name="wim-service-api-endpoint" content="" />
     <meta name="wim-aws-region" content="us-east-2" />
     <meta name="wim-legacy-owner-archive-key" content="" />
+    <meta name="wim-cloudflare" content="" />
     <title>Owner analytics · What I Made</title>
     <link rel="icon" href="../assets/favicon-32.png?v=30" />
     <link rel="stylesheet" href="./admin.css?v=51" />
@@ -54,7 +55,7 @@
     <dialog id="person-dialog" aria-labelledby="person-title"><div class="dialog-head"><div><p class="eyebrow">Account activity</p><h2 id="person-title">Invited user</h2></div><button class="close" id="close-person" type="button">Close</button></div><dl class="person-summary" id="person-summary"></dl><h3>Recent timeline</h3><ol class="timeline" id="person-timeline"></ol><p class="empty" id="person-empty" hidden>No activity has been recorded.</p><p class="error" id="person-error" role="alert" tabindex="-1" hidden></p><button class="button secondary" id="load-older-events" type="button" hidden>Load older activity</button></dialog>
     <dialog id="erase-dialog" aria-labelledby="erase-dialog-title"><form id="erase-form"><div class="dialog-head"><div><p class="eyebrow">Permanent action</p><h2 id="erase-dialog-title">Erase all analytics?</h2></div><button class="close" id="close-erase" type="button">Close</button></div><p>This resets tracked sign-ins and activity for every account. It does not remove invited users or local archives.</p><label for="erase-confirmation">Type <strong>ERASE ANALYTICS</strong> to continue</label><input id="erase-confirmation" autocomplete="off" spellcheck="false" /><p class="error" id="erase-error" role="alert" hidden></p><button class="button danger" id="confirm-erase" disabled>Erase analytics</button></form></dialog>
 
-    <script src="../config.js?v=51"></script>
+    <script src="../config.js?v=60"></script>
     <script src="../account-context.js?v=31"></script>
     <script src="../auth-session.js?v=51"></script>
     <script src="./admin-request.js?v=51"></script>

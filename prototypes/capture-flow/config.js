@@ -4,6 +4,7 @@ const localFakeAuth = ["127.0.0.1", "localhost"].includes(window.location.hostna
 
 const configuredAuthDomain = document.querySelector('meta[name="wim-auth-domain"]')?.content.trim() || "";
 const configuredAuthClientId = document.querySelector('meta[name="wim-auth-client-id"]')?.content.trim() || "";
+const hostingMode = document.querySelector('meta[name="wim-cloudflare"]')?.content;
 const configuredAwsRegion = document.querySelector('meta[name="wim-aws-region"]')?.content.trim() || "";
 const awsRegion = /^[a-z]{2}-[a-z]+-\d$/.test(configuredAwsRegion) ? configuredAwsRegion : "";
 const invitationAuthConfigured = localFakeAuth || Boolean(configuredAuthDomain && configuredAuthClientId);
@@ -16,6 +17,8 @@ try {
   }
 } catch {}
 window.WIM_AUTH_CONFIG = Object.freeze({
+  preview: hostingMode === "preview",
+  offerRestore: hostingMode === "account",
   enabled: invitationAuthConfigured,
   fake: localFakeAuth,
   fakeSubject: localFakeAuth ? voiceParameters.get("account") || "local-owner" : "",

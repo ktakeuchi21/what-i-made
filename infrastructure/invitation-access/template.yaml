@@ -7,6 +7,11 @@ Parameters:
     Type: String
     Description: Exact HTTPS origin of the deployed PWA.
     AllowedPattern: ^https://[^/]+$
+  WorkersOrigin:
+    Type: String
+    Description: Optional second verified origin during the Cloudflare move. No preview or wildcard URLs.
+    Default: ""
+    AllowedPattern: '^$|^https://what-i-made\.[a-z0-9][a-z0-9-]{0,61}[a-z0-9]\.workers\.dev$'
   CallbackUrl:
     Type: String
     Description: Exact deployed PWA callback URL.
@@ -47,6 +52,7 @@ Parameters:
     Description: Use 2 only after the account concurrency quota can retain ten unreserved executions; 0 omits the setting.
 
 Conditions:
+  HasWorkersOrigin: !Not [!Equals [!Ref WorkersOrigin, ""]]
   UseReservedConcurrency: !Not [!Equals [!Ref ReservedConcurrency, 0]]
 
 Globals:
@@ -117,8 +123,14 @@ Resources:
       AllowedOAuthFlows: [code]
       AllowedOAuthScopes: [openid, email, what-i-made/capture, what-i-made/recipes, what-i-made/activity, what-i-made/admin]
       SupportedIdentityProviders: [COGNITO]
-      CallbackURLs: [!Ref CallbackUrl, !Ref AdminCallbackUrl]
-      LogoutURLs: [!Ref CallbackUrl, !Ref AdminCallbackUrl]
+      CallbackURLs: !If
+        - HasWorkersOrigin
+        - [!Ref CallbackUrl, !Ref AdminCallbackUrl, !Sub '${WorkersOrigin}/', !Sub '${WorkersOrigin}/admin/']
+        - [!Ref CallbackUrl, !Ref AdminCallbackUrl]
+      LogoutURLs: !If
+        - HasWorkersOrigin
+        - [!Ref CallbackUrl, !Ref AdminCallbackUrl, !Sub '${WorkersOrigin}/', !Sub '${WorkersOrigin}/admin/']
+        - [!Ref CallbackUrl, !Ref AdminCallbackUrl]
       AccessTokenValidity: 15
       IdTokenValidity: 15
       RefreshTokenValidity: 30
@@ -147,7 +159,10 @@ Resources:
     Properties:
       StageName: $default
       CorsConfiguration:
-        AllowOrigins: [!Ref AppOrigin]
+        # SAM treats a top-level intrinsic here as the whole CORS object.
+        AllowOrigins:
+          - !Ref AppOrigin
+          - !If [HasWorkersOrigin, !Ref WorkersOrigin, !Ref "AWS::NoValue"]
         AllowHeaders: [authorization, content-type]
         AllowMethods: [GET, POST, DELETE, OPTIONS]
         MaxAge: 600

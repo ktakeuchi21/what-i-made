@@ -16,7 +16,7 @@ test("flushes bounded metadata with authorization and removes acknowledged event
   const requests = [];
   let reads = 0;
   const event = { id: "12345678-1234-1234-1234-123456789abc", accountKey: "a".repeat(64), type: "idea_created", occurredAt: "2026-09-10T12:00:00.000Z", clientVersion: "51" };
-  const client = createActivityClient({ enabled: true, endpoint: "https://api.example", clientVersion: "51" }, { navigator: { onLine: true }, store: { enqueue: async () => {}, batch: async () => reads++ ? ({ events: [], partial: false }) : ({ events: [event], partial: true }), remove: async (...args) => removed.push(args) }, fetch: async (url, options) => { requests.push({ url, options }); return { ok: true }; } });
+  const client = createActivityClient({ enabled: true, endpoint: "https://api.example", clientVersion: "51" }, { navigator: { onLine: true }, now: () => event.occurredAt, store: { enqueue: async () => {}, batch: async () => reads++ ? ({ events: [], partial: false }) : ({ events: [event], partial: true }), remove: async (...args) => removed.push(args) }, fetch: async (url, options) => { requests.push({ url, options }); return { ok: true }; } });
   client.setAccount("a".repeat(64));
   assert.deepEqual(await client.flush(async () => "token"), { sent: 1 });
   assert.equal(requests[0].options.headers.Authorization, "Bearer token");
@@ -28,7 +28,7 @@ test("flushes bounded metadata with authorization and removes acknowledged event
 test("does not submit one account's queued events with another account's token", async () => {
   const requests = [];
   const event = { id: "12345678-1234-1234-1234-123456789abc", accountKey: "a".repeat(64), type: "cook_created", occurredAt: "2026-09-10T12:00:00.000Z", clientVersion: "51" };
-  const client = createActivityClient({ enabled: true, endpoint: "https://api.example", clientVersion: "51" }, { navigator: { onLine: true }, store: { enqueue: async () => {}, batch: async () => ({ events: [event], partial: false }), remove: async () => assert.fail("stale events must remain queued") }, fetch: async (...args) => { requests.push(args); return { ok: true }; } });
+  const client = createActivityClient({ enabled: true, endpoint: "https://api.example", clientVersion: "51" }, { navigator: { onLine: true }, now: () => event.occurredAt, store: { enqueue: async () => {}, batch: async () => ({ events: [event], partial: false }), remove: async () => assert.fail("stale events must remain queued") }, fetch: async (...args) => { requests.push(args); return { ok: true }; } });
   client.setAccount("a".repeat(64));
   const result = await client.flush(async () => { client.setAccount("b".repeat(64)); return "account-b-token"; });
   assert.deepEqual(result, { sent: 0 });
