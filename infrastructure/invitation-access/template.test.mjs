@@ -33,7 +33,15 @@ test("adds owner-only metadata analytics without archive storage", async () => {
   assert.match(template, /PostAuthentication: !GetAtt AnalyticsPostAuthenticationFunction\.Arn/);
   assert.match(template, /Path: \/v1\/activity\/events[\s\S]*AuthorizationScopes: \[what-i-made\/activity\]/);
   assert.match(template, /Path: \/v1\/admin\/analytics\/summary[\s\S]*AuthorizationScopes: \[what-i-made\/admin\]/);
-  assert.match(template, /CallbackURLs: \[!Ref CallbackUrl, !Ref AdminCallbackUrl\]/);
+  for (const field of ["CallbackURLs", "LogoutURLs"]) {
+    assert.ok(template.includes(`${field}: !If
+        - HasWorkersOrigin
+        - [!Ref CallbackUrl, !Ref AdminCallbackUrl, !Sub '\${WorkersOrigin}/', !Sub '\${WorkersOrigin}/admin/']
+        - [!Ref CallbackUrl, !Ref AdminCallbackUrl]`));
+  }
+  assert.ok(template.includes(`AllowOrigins:
+          - !Ref AppOrigin
+          - !If [HasWorkersOrigin, !Ref WorkersOrigin, !Ref "AWS::NoValue"]`));
   assert.match(template, /AllowMethods: \[GET, POST, DELETE, OPTIONS\]/);
   assert.doesNotMatch(template, /dishName|recipeTitle|photoBlob/);
 });

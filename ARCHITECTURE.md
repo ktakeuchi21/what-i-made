@@ -20,7 +20,7 @@ Demo JSON and photographs are absent from the install-time shell. The service wo
 Invited cook on iPhone
       |
       v
-Static PWA + Cognito managed login
+Cloudflare static PWA (Amplify also live) + Cognito managed login
       |
       +----> account-scoped IndexedDB archive
       |
@@ -38,6 +38,12 @@ Owner at /admin/ --> Cognito admin group --> analytics read API
 ```
 
 `infrastructure/invitation-access/template.yaml` defines the Cognito pool, scoped web client, HTTP API, Lambdas, and rate-limit table. The PWA accepts one protected API base URL and fails closed when invitation auth is enabled without it.
+
+### Two hosting origins
+
+The [Cloudflare build](infrastructure/cloudflare/README.md) uses Workers Static Assets at one stable workers.dev address. The original Amplify origin stays registered for existing installations. Both use the same Cognito client, root and admin paths, and protected API. The optional stack parameter `WorkersOrigin` adds specific URLs to the login, logout and API origin lists. A preview build has no private service configuration. A normal account build authenticates at its own address. The two builds use distinct service worker caches.
+
+IndexedDB, local preferences, queued activity and installed app sessions are isolated by origin. An authenticated user with an empty Cloudflare archive can open the existing file chooser directly from New cook. The user reviews and confirms the v2 backup locally. There is no automatic data transfer or merge. No Worker receives uploaded records or proxies API traffic.
 
 ### Dependency hierarchy
 
@@ -114,7 +120,7 @@ The capture service may invoke Bedrock Mantle or the bounded Runtime fallback. C
 
 ## Offline and updates
 
-`sw.js` pre-caches the versioned shell and uses network-first GET with cache fallback. Within the authorization window, Journal, Map, recap, Ideas, capture, and backup remain available offline. Network actions fail independently and preserve local drafts.
+`sw.js` pre-caches the versioned shell and uses network-first GET with cache fallback. It builds a canonical offline entry from the root response because Cloudflare redirects requests for index.html. The cache excludes authenticated requests, API paths, admin and privacy pages. Within the authorization window, Journal, Map, recap, Ideas, capture, and backup remain available offline. Network actions fail independently and preserve local drafts.
 
 ## Source map
 

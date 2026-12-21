@@ -456,6 +456,7 @@
     if (isDemoMode()) resetDemoTransientState();
     state.mode = "signedOut";
     state.authSession = null;
+    $("#move-archive").hidden = true;
     state.accessToken = "";
     setAccountEntryPoints(false);
     authError.hidden = true;
@@ -492,6 +493,7 @@
       const stillRequested = new URLSearchParams(window.location.search).get("demo") === "1";
       if (activationId !== state.demoActivationId || !stillRequested) return;
       state.mode = "demo";
+      $("#move-archive").hidden = true;
       state.demoRepository = repository;
       state.archiveKey = "";
       state.authSession = null;
@@ -718,6 +720,10 @@
 
   async function startInvitationSignIn() {
     cancelDemoActivation();
+    if (authConfig.preview) {
+      window.location.assign("https://main.dk27yiqjy46kx.amplifyapp.com/");
+      return;
+    }
     if (state.signOutCleanupPending) {
       await finishSignOutCleanup();
       return;
@@ -821,6 +827,11 @@
     const hasOAuthCallback = ["code", "state", "error", "error_description"].some((key) => parameters.has(key));
     if (!hasOAuthCallback && parameters.get("demo") === "1") {
       await activateDemo();
+      return;
+    }
+    if (authConfig.preview) {
+      showSignedOut();
+      $("#auth-helper").textContent = "Sign in opens the original app, where your private archive stays available during the move.";
       return;
     }
     if (!authConfig.enabled) {
@@ -2974,6 +2985,7 @@
     const activityType = state.ideaReviewMode === "new" ? "idea_created" : "idea_updated";
     try {
       const id = await ideas.saveIdea(input, state.ideaDraftImage);
+      $("#move-archive").hidden = true;
       recordActivity(activityType);
       await ideas.clearDraft();
       state.ideaDraft = null;
@@ -4027,6 +4039,7 @@
       const dishes = [{ dishName: confirmedName, rating: $("#confirm-rating").value, notes: $("#confirm-notes").value, ingredients: $("#confirm-ingredients").value, country: $("#confirm-country").value, transcript: transcript.value, sourceIdeaId: state.pendingIdeaId, matchedDishId: state.primaryMatchedDishId || null, forceNewDish: state.primaryForceNewDish, speechAlias: primarySpeechAlias() }, ...extraDishes];
       const photos = [...capturePhotoEditor.draft.values().map((photo) => ({ ...photo, dishIndex: 0 })), ...extraDishes.flatMap((dish, index) => dish.photos.map((photo) => ({ ...photo, dishIndex: index + 1 })))];
       state.currentOccasionId = await archive.saveOccasion({ cookedAt: $("#confirm-date").value, dishes, photos });
+      $("#move-archive").hidden = true;
       recordActivity("cook_created");
       if (dishes.some((dish) => dish.sourceIdeaId)) recordActivity("idea_completed");
       state.currentCookId = state.currentOccasionId;
@@ -4174,6 +4187,7 @@
     setupCountryPicker(editCountry, { allowPristineUnresolved: true });
     renderWorldMaps();
     resetCapture({ scenario: "blank" });
+    $("#move-archive").hidden = true;
     const repository = activeArchiveRepository();
     if (!repository?.listDishAttempts) return;
     try {
@@ -4181,6 +4195,12 @@
       if (cooks.length > 0) {
         renderYearFromCooks(cooks, occasions);
         showScreen("year");
+      } else if (authConfig.offerRestore && state.mode === "account") {
+        const account = state.archiveKey;
+        const summary = await backup.getArchiveSummary();
+        if (account === state.archiveKey && state.mode === "account" && summary.isEmpty && !summary.drafts) {
+          $("#move-archive").hidden = false;
+        }
       }
     } catch (error) {
       await openJournal();
@@ -4305,6 +4325,19 @@
   $("#year-open-journal").addEventListener("click", () => void openJournal());
   $$("[data-demo-destination]").forEach((button) => button.addEventListener("click", () => openDemoDestination(button.dataset.demoDestination)));
   $("#open-backup-storage").addEventListener("click", (event) => void openBackupStorage(event.currentTarget));
+  $("#move-dismiss").addEventListener("click", () => {
+    $("#move-archive").hidden = true;
+    $("#capture-title").focus();
+  });
+  $("#move-restore").addEventListener("click", async (event) => {
+    if (state.mode !== "account") return;
+    await openBackupStorage(event.currentTarget, "capture");
+    window.requestAnimationFrame(() => {
+      if (!backupError.hidden || state.mode !== "account" || $('[data-screen="backup"]').hidden) return;
+      backupFileInput.focus({ preventScroll: true });
+      $("#backup-file-button").scrollIntoView({ block: "center" });
+    });
+  });
   $("#backup-back").addEventListener("click", closeBackupStorage);
   $("#protect-storage").addEventListener("click", () => void protectLocalStorage());
   $("#create-backup").addEventListener("click", () => void createPortableBackup());
@@ -4629,7 +4662,7 @@
 
   if ("serviceWorker" in navigator && window.isSecureContext) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=59").catch(() => {
+      navigator.serviceWorker.register("./sw.js?v=60").catch(() => {
         // Capture remains usable when installation support is unavailable.
       });
     });

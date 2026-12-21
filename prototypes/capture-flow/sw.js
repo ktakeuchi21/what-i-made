@@ -1,11 +1,10 @@
 "use strict";
 
-const CACHE_NAME = "what-i-made-capture-v59";
+const CACHE_NAME = "what-i-made-capture-v60";
 const APP_SHELL = [
   "./",
-  "./index.html",
   "./styles.css?v=59",
-  "./config.js?v=51",
+  "./config.js?v=60",
   "./transcribe-codec.js?v=16",
   "./transcribe-adapter.js?v=40",
   "./capture-parser.js?v=16",
@@ -33,7 +32,7 @@ const APP_SHELL = [
   "./journal-model.js?v=25",
   "./demo-archive.js?v=49",
   "./audio-worklet.js",
-  "./app.js?v=59",
+  "./app.js?v=60",
   "./manifest.webmanifest?v=30",
   "./assets/app-icon-192.png",
   "./assets/app-icon-512.png",
@@ -42,7 +41,17 @@ const APP_SHELL = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(APP_SHELL);
+    // Static hosts can redirect index.html to /. A redirected response is
+    // unusable as an offline navigation with redirect mode "manual".
+    const entry = await cache.match("./");
+    const canonicalResponse = new Response(await entry.arrayBuffer(), {
+      status: entry.status, statusText: entry.statusText, headers: entry.headers,
+    });
+    await cache.put("./index.html", canonicalResponse);
+  })());
   self.skipWaiting();
 });
 
@@ -59,6 +68,7 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const requestUrl = new URL(event.request.url);
   if (requestUrl.origin !== self.location.origin) return;
+  if (requestUrl.pathname.startsWith("/v1/") || event.request.headers.has("authorization")) return;
   if (requestUrl.pathname.includes("/admin/") || requestUrl.pathname.includes("/privacy/")) return;
 
   if (event.request.mode === "navigate") {

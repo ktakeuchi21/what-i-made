@@ -146,13 +146,13 @@ function replaceMeta(html, name, value) {
   return html.replace(pattern, `$1${value}$2`);
 }
 
-function contentSecurityPolicy({ authDomain, apiBaseUrl, awsRegion }) {
+function contentSecurityPolicy({ authDomain, apiBaseUrl, awsRegion, preview }) {
   return [
     "default-src 'self'",
     "script-src 'self'",
     "style-src 'self'",
     "img-src 'self' blob: data:",
-    `connect-src 'self' ${authDomain} ${apiBaseUrl} wss://transcribestreaming.${awsRegion}.amazonaws.com:8443`,
+    preview ? "connect-src 'self'" : `connect-src 'self' ${authDomain} ${apiBaseUrl} wss://transcribestreaming.${awsRegion}.amazonaws.com:8443`,
     "font-src 'self'",
     "media-src 'none'",
     "object-src 'none'",
@@ -189,6 +189,9 @@ function injectConfiguration(html, configuration) {
   result = replaceMeta(result, "wim-service-api-endpoint", configuration.apiBaseUrl);
   result = replaceMeta(result, "wim-aws-region", configuration.awsRegion);
   result = replaceMeta(result, "wim-legacy-owner-archive-key", configuration.legacyOwnerArchiveKey);
+  if (configuration.cloudflare) {
+    result = replaceMeta(result, "wim-cloudflare", configuration.preview ? "preview" : "account");
+  }
   const csp = contentSecurityPolicy(configuration);
   const marker = '<meta name="color-scheme" content="light dark" />';
   if (!result.includes(marker)) throw new Error("Source index is missing the CSP insertion marker.");
@@ -236,14 +239,20 @@ async function copyStaticFiles(source, destination, files = STATIC_FILES) {
   }
 }
 
-async function packagePwa(values = process.argv.slice(2)) {
+async function packagePwa(values = process.argv.slice(2), target = null) {
   const argumentsMap = parseArguments(values);
   const scriptDirectory = dirname(fileURLToPath(import.meta.url));
   const source = resolve(argumentsMap.source || join(scriptDirectory, "../../prototypes/capture-flow"));
   const outputValue = argumentsMap.output;
   if (!outputValue) throw new Error("--output is required.");
   const output = resolve(outputValue);
-  const configuration = validateConfiguration(argumentsMap);
+  const configuration = target?.preview
+    ? { authDomain: "", apiBaseUrl: "", clientId: "", awsRegion: "", legacyOwnerArchiveKey: "", preview: true }
+    : validateConfiguration(argumentsMap);
+  if (target) {
+    if (argumentsMap["legacy-owner-archive-key"]) throw new Error("Cloudflare packages cannot migrate a legacy owner database.");
+    configuration.cloudflare = true;
+  }
   const packageFiles = [...STATIC_FILES, ...await demoMediaFiles(source)];
   await assertSourceFiles(source, packageFiles);
   try {
@@ -261,7 +270,9 @@ async function packagePwa(values = process.argv.slice(2)) {
     await writeFile(join(staging, "index.html"), configuredHtml, "utf8");
     const adminHtml = await readFile(join(staging, "admin/index.html"), "utf8");
     await writeFile(join(staging, "admin/index.html"), injectConfiguration(adminHtml, configuration), "utf8");
-    await writeFile(join(staging, "customHttp.yml"), amplifyHeaders(contentSecurityPolicy(configuration)), "utf8");
+    const csp = contentSecurityPolicy(configuration);
+    if (target) await target.finish(staging, csp);
+    else await writeFile(join(staging, "customHttp.yml"), amplifyHeaders(csp), "utf8");
     await rename(staging, output);
   } catch (error) {
     await rm(staging, { recursive: true, force: true });
