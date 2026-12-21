@@ -50,6 +50,44 @@ async function checkSample(context) {
   await page.waitForSelector("h1");
 }
 
+async function checkCaptureGuard(context) {
+  const page = await context.newPage();
+  const openCapture = async () => {
+    await page.goto(target + "/?auth=fake&account=unsaved&voice=fake&assist=fake");
+    await page.waitForSelector("#move-restore");
+  };
+  const assertGuarded = async () => {
+    assert(await page.locator("#move-archive").isHidden());
+    // Even an already queued click must not navigate away from the draft.
+    await page.evaluate(() => document.querySelector("#move-restore").click());
+    assert(await page.locator("[data-screen=capture]").isVisible());
+  };
+  await openCapture();
+  await page.locator("#move-restore").press("Enter");
+  await page.waitForFunction(() => document.activeElement.id === "backup-file-input");
+  await page.click("#backup-back");
+  await page.waitForFunction(() => document.activeElement.id === "move-restore");
+  await page.fill("#dish-name", "Noodle soup");
+  await assertGuarded();
+  assert.equal(await page.inputValue("#dish-name"), "Noodle soup");
+  await openCapture();
+  await page.setInputFiles("#capture-library-input", require("node:path").resolve(
+    __dirname, "../../prototypes/capture-flow/assets/sample-oyakodon.jpg",
+  ));
+  await assertGuarded();
+  await page.waitForSelector("#photo-preview:visible");
+  await openCapture();
+  assert(await page.evaluate(() => {
+    document.querySelector("#mic-button").click();
+    return document.querySelector("#move-archive").hidden;
+  }), "Restore must disappear before voice authorization returns.");
+  await page.waitForFunction(() => document.querySelector("#mic-button").textContent.includes("Done"));
+  await assertGuarded();
+  await page.click("#mic-button");
+  await page.waitForFunction(() => document.querySelector("#transcript").value.length > 0);
+  await assertGuarded();
+}
+
 async function checkTransfer(context) {
   const from = await context.newPage();
   const to = await context.newPage();
@@ -88,6 +126,7 @@ async function checkTransfer(context) {
   await to.click("#confirm-restore");
   await to.waitForSelector("#view-restored-archive");
   assert.deepEqual(await summary(to), before);
+  assert(await to.evaluate(() => document.querySelector("#move-archive").hidden));
   await to.click("#view-restored-archive");
   await to.waitForSelector("[data-screen=year]:visible");
   assert.equal(await to.evaluate(async () => (await WhatIMadeIdeas.listIdeas({ filter: "made" })).length), 1);
@@ -106,7 +145,7 @@ async function checkTransfer(context) {
 async function main() {
   const browser = await chromium.launch({ channel: "chrome" });
   try {
-    for (const check of [checkSample, checkTransfer]) {
+    for (const check of [checkSample, checkCaptureGuard, checkTransfer]) {
       const context = await browser.newContext(profile);
       context.setDefaultTimeout(10000);
       const errors = [];

@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "what-i-made-capture-v60";
+const CACHE_NAME = "what-i-made-capture-v61";
 const APP_SHELL = [
   "./",
   "./styles.css?v=59",
@@ -32,7 +32,7 @@ const APP_SHELL = [
   "./journal-model.js?v=25",
   "./demo-archive.js?v=49",
   "./audio-worklet.js",
-  "./app.js?v=60",
+  "./app.js?v=61",
   "./manifest.webmanifest?v=30",
   "./assets/app-icon-192.png",
   "./assets/app-icon-512.png",

@@ -21,6 +21,7 @@ Run from the repository root using Node 22 or newer and Wrangler 4. The stable W
 
 ```sh
 node --test infrastructure/cloudflare/*.test.mjs infrastructure/invitation-access/*.test.mjs
+mkdir -p output
 site="output/wim-$(date +%Y%m%d-%H%M%S)"
 node infrastructure/cloudflare/package.mjs --mode account --output "$site" \
   --auth-domain "$ManagedLoginDomain" --client-id "$WebClientId" \
@@ -29,6 +30,6 @@ wrangler deploy --config infrastructure/cloudflare/wrangler.jsonc --assets "$sit
 wrangler dev --config infrastructure/cloudflare/wrangler.jsonc --assets "$site" --local
 ```
 
-4. With Chrome installed and the `playwright` package available to Node, run `node infrastructure/cloudflare/browser-check.cjs 8787` in another terminal. Substitute the port printed by Wrangler. The check uses temporary profiles and two local origins to exercise the sample, offline reload, privacy, admin return address, corrupt-file rejection, exact restore, account isolation and duplicate prevention. It never needs a real login.
+4. With Chrome installed and the `playwright` package available to Node, run `node infrastructure/cloudflare/browser-check.cjs 8787` in another terminal. Substitute the port printed by Wrangler. The check uses temporary profiles and two local origins to exercise the sample, offline reload, privacy, admin return address, the restore shortcut during capture, corrupt-file rejection, exact restore, account isolation and duplicate prevention. It never needs a real login.
 5. Stop the local server, then deploy with `wrangler deploy --config infrastructure/cloudflare/wrangler.jsonc --assets "$site"`. Verify the stable URL, security headers, root and admin login redirects, a real invited session and sign-out. Use synthetic archives for restore testing. Confirm the old app still opens.
 6. Record the version ID. Roll back to an account-enabled version on this same Worker if needed. An earlier preview built with `--mode preview` routes private access back to the old site. A hosting rollback cannot move local data between addresses. Keep both releases accessible while anyone still relies on the original installation.

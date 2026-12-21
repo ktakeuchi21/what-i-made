@@ -17,6 +17,8 @@
 
 Cloudflare release `3b1c0e4b-d56f-4816-9549-4aba7823ee06`. All 286 Node tests passed across the client, infrastructure, services and device spike. The SAM template passed lint. The activity tests now use fixed clocks so fixtures remain inside their intended delivery window.
 
+**Follow-up to AC-3 (v61, local Chrome).** The transfer shortcut returned keyboard focus after Back. It disappeared as soon as typing, photo selection or microphone setup started. A queued activation could not leave the draft while fake voice was listening or after the transcript arrived. Successful restore also removed the shortcut. All 286 tests and the three browser checks passed. The live file comparison above applies to the v60 release.
+
 ## Multiple-photo capture and editing — October 19, 2026
 
 Criteria are defined in [the feature design](../../docs/technical/multiple-photos/design.md).

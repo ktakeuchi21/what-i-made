@@ -356,8 +356,11 @@
     }
   }
 
-  function beginTiming() {
+  function beginCapture() {
     if (state.startedAt === null) {
+      // Restoring reloads the app. Keep it out of an unsaved cook, even while
+      // the microphone is waiting for authorization or a photo is processing.
+      $("#move-archive").hidden = true;
       state.startedAt = performance.now();
     }
   }
@@ -997,12 +1000,13 @@
     photoEmpty.hidden = Boolean(main);
     photoPicker.dataset.ready = String(Boolean(main));
     $("#sample-photo").disabled = model.busy || state.capturePhotoLoading;
-    if (model.changed) beginTiming();
+    if (model.busy || model.changed) beginCapture();
     updateReadyState();
   }
 
   async function setPhoto(source) {
     if (state.capturePhotoLoading || state.capturePhotoProcessing) return;
+    beginCapture();
     const request = ++state.photoLoadRequestId;
     state.capturePhotoLoading = true;
     $("#sample-photo").disabled = true;
@@ -1051,7 +1055,7 @@
     applyCountryAssistanceToCapture();
     renderPrimaryDishRecognition();
     revealOptionalFields();
-    beginTiming();
+    beginCapture();
     updateReadyState();
   }
 
@@ -1363,7 +1367,7 @@
   }
 
   async function startRecording() {
-    beginTiming();
+    beginCapture();
     state.assistanceController?.abort();
     state.assistanceRequestId += 1;
     captureError.hidden = true;
@@ -2005,6 +2009,8 @@
       const counts = await backup.restoreValidatedBackup(state.backupInspection.payload, {
         onProgress(progress) { setBackupStatus(backupProgressMessage(progress, "Restoring")); },
       });
+      $("#move-archive").hidden = true;
+      if (state.backupOriginScreen === "capture") state.backupReturnFocusElement = $("#capture-title");
       restorePreview.hidden = true;
       $("#view-restored-archive").hidden = false;
       setBackupStatus(`Restored ${pluralize(counts.occasions, "cook", "cooks")}, ${pluralize(counts.ideas, "Idea", "Ideas")}, and ${pluralize(counts.photos + counts.ideaImages, "image", "images")}.`);
@@ -3735,7 +3741,7 @@
   async function submitCapture(event) {
     event.preventDefault();
     if (state.capturePhotoProcessing || state.capturePhotoLoading) return;
-    beginTiming();
+    beginCapture();
     captureError.hidden = true;
 
     if (!validateCountryInput(captureCountry)) {
@@ -4198,7 +4204,7 @@
       } else if (authConfig.offerRestore && state.mode === "account") {
         const account = state.archiveKey;
         const summary = await backup.getArchiveSummary();
-        if (account === state.archiveKey && state.mode === "account" && summary.isEmpty && !summary.drafts) {
+        if (account === state.archiveKey && state.mode === "account" && state.startedAt === null && summary.isEmpty && !summary.drafts) {
           $("#move-archive").hidden = false;
         }
       }
@@ -4255,15 +4261,14 @@
     $("#legacy-migration-dialog").close();
   });
   optionalToggle.addEventListener("click", toggleOptionalFields);
+  captureForm.addEventListener("input", beginCapture);
   dishName.addEventListener("input", () => {
-    beginTiming();
     state.touchedFields.add("dishName");
     if (state.primaryDishRecognition && dishName.value.trim() !== state.primaryDishRecognition.canonicalName) state.primaryDishRecognition.applied = false;
     renderPrimaryDishRecognition();
     updateReadyState();
   });
   transcript.addEventListener("input", () => {
-    beginTiming();
     if (state.assistanceController) {
       state.assistanceController.abort();
       state.assistanceRequestId += 1;
@@ -4290,6 +4295,7 @@
   });
   captureCountry.addEventListener("input", markCountryEdited);
   captureCountry.addEventListener("countrycommit", (event) => {
+    beginCapture();
     markCountryEdited();
     suppressPrimaryRecognitionForCountry(event.detail?.country?.name || "");
   });
@@ -4330,7 +4336,7 @@
     $("#capture-title").focus();
   });
   $("#move-restore").addEventListener("click", async (event) => {
-    if (state.mode !== "account") return;
+    if (state.mode !== "account" || $("#move-archive").hidden || state.startedAt !== null) return;
     await openBackupStorage(event.currentTarget, "capture");
     window.requestAnimationFrame(() => {
       if (!backupError.hidden || state.mode !== "account" || $('[data-screen="backup"]').hidden) return;
@@ -4662,7 +4668,7 @@
 
   if ("serviceWorker" in navigator && window.isSecureContext) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=60").catch(() => {
+      navigator.serviceWorker.register("./sw.js?v=61").catch(() => {
         // Capture remains usable when installation support is unavailable.
       });
     });
